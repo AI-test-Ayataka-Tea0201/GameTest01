@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>Jump Game</title>
+    <style>
+        body { margin: 0; display: flex; justify-content: center; align-items: center; height: 100vh; background: #222; color: white; font-family: sans-serif; overflow: hidden; }
+        canvas { border: 2px solid #fff; background: #000; max-width: 100%; }
+        .info { position: absolute; top: 10px; text-align: center; }
+    </style>
+</head>
+<body>
+    <div class="info">スペースキーか画面タップでジャンプ！</div>
+    <canvas id="gameCanvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+
+        canvas.width = 600;
+        canvas.height = 200;
+
+        // ゲームの状態
+        let player = { x: 50, y: 150, w: 30, h: 30, dy: 0, jumpPower: -10, grounded: false };
+        let obstacles = [];
+        let gravity = 0.6;
+        let score = 0;
+        let isGameOver = false;
+
+        function spawnObstacle() {
+            if (isGameOver) return;
+            obstacles.push({ x: canvas.width, y: 150, w: 20, h: 30, speed: 5 + (score / 10) });
+            setTimeout(spawnObstacle, 1000 + Math.random() * 2000);
+        }
+
+        function update() {
+            if (isGameOver) return;
+
+            // プレイヤーの重力計算
+            player.dy += gravity;
+            player.y += player.dy;
+
+            if (player.y + player.h > 180) {
+                player.y = 180 - player.h;
+                player.dy = 0;
+                player.grounded = true;
+            }
+
+            // 障害物の移動
+            obstacles.forEach((obs, index) => {
+                obs.x -= obs.speed;
+                
+                // 当たり判定
+                if (player.x < obs.x + obs.w && player.x + player.w > obs.x &&
+                    player.y < obs.y + obs.h && player.y + player.h > obs.y) {
+                    gameOver();
+                }
+
+                // 画面外に出たら消去
+                if (obs.x + obs.w < 0) {
+                    obstacles.splice(index, 1);
+                    score++;
+                }
+            });
+
+            draw();
+            requestAnimationFrame(update);
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // 地面
+            ctx.strokeStyle = "#fff";
+            ctx.beginPath(); ctx.moveTo(0, 180); ctx.lineTo(600, 180); ctx.stroke();
+
+            // プレイヤー
+            ctx.fillStyle = "#00ffcc";
+            ctx.fillRect(player.x, player.y, player.w, player.h);
+
+            // 障害物
+            ctx.fillStyle = "#ff4444";
+            obstacles.forEach(obs => ctx.fillRect(obs.x, obs.y, obs.w, obs.h));
+
+            // スコア
+            ctx.fillStyle = "#fff";
+            ctx.fillText("Score: " + score, 10, 20);
+        }
+
+        function jump() {
+            if (player.grounded) {
+                player.dy = player.jumpPower;
+                player.grounded = false;
+            }
+            if (isGameOver) restart();
+        }
+
+        function gameOver() {
+            isGameOver = true;
+            ctx.fillStyle = "white";
+            ctx.font = "30px Arial";
+            ctx.fillText("GAME OVER - Click to Restart", 100, 100);
+        }
+
+        function restart() {
+            player.y = 150;
+            obstacles = [];
+            score = 0;
+            isGameOver = false;
+            update();
+        }
+
+        // 操作設定
+        window.addEventListener("keydown", (e) => { if (e.code === "Space") jump(); });
+        canvas.addEventListener("touchstart", (e) => { e.preventDefault(); jump(); });
+        canvas.addEventListener("mousedown", jump);
+
+        spawnObstacle();
+        update();
+    </script>
+</body>
+</html>
